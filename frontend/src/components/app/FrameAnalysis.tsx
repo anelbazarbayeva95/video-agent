@@ -97,7 +97,8 @@ export default function FrameAnalysis({
           {metrics ? (
             <>
               <p className="mt-0.5 text-[11px] text-bone/55">
-                Computed from the pixels · sharpness is relative to this clip.
+                Computed from the pixels · sharpness is relative to this clip · distinctness is how
+                different the frame looks from the other picks.
               </p>
               <div className="mt-3 space-y-2.5">
                 <MetricBar label="Sharpness" value={metrics.sharpness} />

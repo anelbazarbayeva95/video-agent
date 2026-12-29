@@ -2,11 +2,13 @@ import { useCallback, useRef, useState } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Upload, RotateCcw, Loader, Sparkles } from "lucide-react";
 import { getBestFrames, waitForServer, isConnectionError, frameSrc } from "../../api";
-import type { BestFrame } from "../../api";
+import type { BestFrame, SampledFrame } from "../../api";
 import { SAMPLE_FRAMES, SAMPLE_TITLE } from "./sampleData";
 import SelectionTimeline from "./SelectionTimeline";
+import Filmstrip from "./Filmstrip";
 import RankedFrames from "./RankedFrames";
 import FrameAnalysis from "./FrameAnalysis";
+import AskKadr from "./AskKadr";
 import AssetLightbox, { type PreviewItem } from "./AssetLightbox";
 import { KadrWordmark } from "../Brand";
 import "./assetpack.css";
@@ -30,6 +32,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [frames, setFrames] = useState<BestFrame[]>([]);
+  const [sampled, setSampled] = useState<SampledFrame[]>([]);
   const [selected, setSelected] = useState(0);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +42,10 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
   const [waking, setWaking] = useState(false);
   const [editor, setEditor] = useState<PreviewItem | null>(null);
   const [sample, setSample] = useState(false);
+  // The preference the current ranking was made with (set by Ask Kadr's re-rank).
+  const [preference, setPreference] = useState<string | null>(null);
+  // Bumped on every new result set so Ask Kadr starts a fresh conversation.
+  const [resultId, setResultId] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -51,14 +58,19 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     setRunning(false);
     setWaking(false);
     setFrames(SAMPLE_FRAMES);
+    setSampled([]);
     setSelected(0);
     setElapsed(null);
+    setPreference(null);
+    setResultId((n) => n + 1);
     setSample(true);
   }, []);
 
   const analyze = useCallback(
-    async (f: File) => {
+    async (f: File, pref?: string) => {
+      setPreference(pref ?? null);
       setFrames([]);
+      setSampled([]);
       setSelected(0);
       setError(null);
       setElapsed(null);
@@ -79,8 +91,10 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
           6000,
         );
         try {
-          const fr = await getBestFrames(f, undefined, count);
-          setFrames(fr);
+          const res = await getBestFrames(f, pref, count);
+          setFrames(res.frames);
+          setSampled(res.sampled);
+          setResultId((n) => n + 1);
           setSelected(0);
           setElapsed((performance.now() - t0) / 1000);
         } finally {
@@ -123,6 +137,17 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     [frames],
   );
 
+  // Jump the video to an analyzed frame that wasn't picked.
+  const seek = useCallback((t: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      v.currentTime = t;
+    } catch {
+      /* seek before metadata is loaded — ignored */
+    }
+  }, []);
+
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
@@ -136,9 +161,11 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     setFile(null);
     setVideoUrl(null);
     setFrames([]);
+    setSampled([]);
     setSelected(0);
     setError(null);
     setElapsed(null);
+    setPreference(null);
     setSample(false);
   }
 
@@ -204,7 +231,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
               <div>
                 <p className="text-lg font-medium">Drop a video to analyze</p>
                 <p className="mt-1 text-sm text-bone/65">
-                  Kadr understands every frame, ranks the best moments, and explains why.
+                  Kadr scans your clip, ranks the best moments, and explains why.
                 </p>
               </div>
               <span className="mt-2 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-ink transition group-hover:bg-[#26262B]">
@@ -269,6 +296,11 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 {analyzed != null && <span>{analyzed} frames analyzed</span>}
                 {elapsed != null && <span>in {elapsed.toFixed(1)}s</span>}
                 {running && frames.length === 0 && <span>Analyzing…</span>}
+                {preference && (
+                  <span className="max-w-[40ch] truncate rounded-full bg-electric/15 px-2 py-0.5 text-[11px] font-semibold text-electric">
+                    Ranked for: {preference}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -302,6 +334,9 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                       Pre-analyzed demo — select any ranked frame to inspect it. Upload your own video for a live analysis.
                     </p>
                   </div>
+                )}
+                {sampled.length > 0 && (
+                  <Filmstrip sampled={sampled} selected={selected} onSelect={selectFrame} onSeek={seek} />
                 )}
                 {running && (
                   <div className="rounded-2xl border border-bone/10 bg-ash px-4 py-4">
@@ -341,7 +376,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                     <span>{error}</span>
                     {file && !running && (
                       <button
-                        onClick={() => analyze(file)}
+                        onClick={() => analyze(file, preference ?? undefined)}
                         className="flex shrink-0 items-center gap-1.5 rounded-full border border-red-300 bg-transparent px-3 py-1.5 text-xs font-medium text-red-700 transition hover:border-red-500 hover:text-red-900"
                       >
                         <RotateCcw size={12} /> Retry
@@ -359,7 +394,8 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                   onSelect={selectFrame}
                   onDownload={downloadFrame}
                 />
-                {frames.length > 0 && (
+                {/* The filmstrip (left) covers the same ground when the backend sends it. */}
+                {frames.length > 0 && sampled.length === 0 && (
                   <SelectionTimeline frames={frames} selected={selected} onSelect={selectFrame} />
                 )}
               </div>
@@ -373,6 +409,17 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 total={frames.length}
                 onDownload={() => downloadFrame(selected)}
                 onEdit={() => setEditor(editItem(selected))}
+              />
+            )}
+
+            {/* Ask Kadr — chat about the ranked frames */}
+            {frames.length > 0 && (
+              <AskKadr
+                key={resultId}
+                frames={frames}
+                selected={selected}
+                onSelect={selectFrame}
+                onRerank={file && !running ? (pref) => analyze(file, pref) : undefined}
               />
             )}
           </div>

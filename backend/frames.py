@@ -99,7 +99,7 @@ def _moment_label(scores: dict, scene_label: str) -> str:
     sharp = scores.get("sharpness") or 0
     comp = scores.get("composition") or 0
     if face is not None and face >= 55:
-        return "Speaker Close-up"
+        return "Portrait"
     if sharp >= 70 and (face is None or face < 30):
         return "Clean Visual"
     if comp >= 70:
@@ -263,8 +263,34 @@ def _sample_frames(video_path: str, interval: float, max_frames: int,
         shutil.rmtree(out_dir, ignore_errors=True)
 
 
+SHARPNESS_FLOOR = 15       # lowest value a relative sharpness score renders as
+STRIP_SIDE = 240           # long side of the filmstrip thumbnails
+
+
+def _norm(v, lo, hi):
+    """Map raw sharpness into a floored 0-100 range so the least-sharp frame in
+    a good set doesn't render as a bare 0 (which reads as "broken" even when the
+    frame is perfectly usable). The relative ordering is preserved; the scale
+    just starts at SHARPNESS_FLOOR instead of 0."""
+    if hi <= lo:
+        return 100
+    return round(SHARPNESS_FLOOR + (v - lo) / (hi - lo) * (100 - SHARPNESS_FLOOR))
+
+
 def extract_best_frames(video_bytes: bytes, ext: str, custom_prompt: str = None,
                         count: int = DEFAULT_COUNT) -> list[dict]:
+    """The ranked best frames only (see `analyze_video` for the full result)."""
+    return analyze_video(video_bytes, ext, custom_prompt, count)["frames"]
+
+
+def analyze_video(video_bytes: bytes, ext: str, custom_prompt: str = None,
+                  count: int = DEFAULT_COUNT) -> dict:
+    """Rank the best frames of a video.
+
+    Returns {"frames": [...], "sampled": [...]}: `frames` are the ranked picks
+    (full-resolution), `sampled` is every frame that was analyzed, in time
+    order, as a small thumbnail with its measured sharpness and, for the ones
+    that were picked, its rank. The filmstrip in the UI is drawn from it."""
     count = max(1, min(count or DEFAULT_COUNT, MAX_COUNT))
     with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp:
         tmp.write(video_bytes)
@@ -306,10 +332,12 @@ def extract_best_frames(video_bytes: bytes, ext: str, custom_prompt: str = None,
 
         # Ask Gemini to group scenes and score candidate frames
         contents = []
-        for ts, frame_bytes in raw_frames:
+        # Downscaled copies for the model (and, further below, the filmstrip);
+        # full-res is kept for export.
+        thumbs = [_thumb(frame_bytes) for _, frame_bytes in raw_frames]
+        for (ts, _), thumb in zip(raw_frames, thumbs):
             contents.append(types.Part.from_text(text=f"[Frame at {ts:.1f}s]"))
-            # Send a downscaled copy to the model; keep full-res for export.
-            contents.append(types.Part.from_bytes(data=_thumb(frame_bytes), mime_type="image/jpeg"))
+            contents.append(types.Part.from_bytes(data=thumb, mime_type="image/jpeg"))
         final_prompt = frame_prompt(count)
         if custom_prompt:
             final_prompt = f"User's preference: {custom_prompt}\n\n{final_prompt}"
@@ -369,8 +397,10 @@ def extract_best_frames(video_bytes: bytes, ext: str, custom_prompt: str = None,
         # uniqueness relative to the other picks. Also attach image bytes and the
         # video-level fields (duration, frames analyzed).
         jbs, raws, hashes = [], [], []
+        rank_at = {}  # sampled timestamp -> rank of the pick taken from it
         for entry in selected:
             closest_ts = min(frame_map.keys(), key=lambda x: abs(x - entry["timestamp"]))
+            rank_at.setdefault(closest_ts, len(jbs) + 1)
             jb = frame_map[closest_ts]
             jbs.append(jb)
             raws.append(_cv_metrics(jb))
@@ -378,17 +408,6 @@ def extract_best_frames(video_bytes: bytes, ext: str, custom_prompt: str = None,
 
         sharps = [m["sharpness_raw"] for m in raws]
         smin, smax = (min(sharps), max(sharps)) if sharps else (0, 0)
-
-        # Map raw sharpness into a floored range so the least-sharp frame in a
-        # good set doesn't render as a bare 0 (which reads as "broken" even when
-        # the frame is perfectly usable). The relative ordering is preserved; the
-        # scale just starts at SHARPNESS_FLOOR instead of 0.
-        SHARPNESS_FLOOR = 15
-
-        def _norm(v, lo, hi):
-            if hi <= lo:
-                return 100
-            return round(SHARPNESS_FLOOR + (v - lo) / (hi - lo) * (100 - SHARPNESS_FLOOR))
 
         for i, entry in enumerate(selected):
             m = raws[i]
@@ -422,7 +441,23 @@ def extract_best_frames(video_bytes: bytes, ext: str, custom_prompt: str = None,
             }
             entry["evidence"] = evidence
 
-        return selected
+        # Filmstrip: every analyzed frame, in time order. Sharpness is measured
+        # on the model-sized thumbnail (cheap on a small instance) and is
+        # relative to the other analyzed frames, so it is comparable along the
+        # strip but is not the same scale as a pick's own `metrics.sharpness`.
+        strip_raw = [_cv_metrics(t)["sharpness_raw"] for t in thumbs]
+        lo, hi = min(strip_raw), max(strip_raw)
+        sampled = [
+            {
+                "timestamp": ts,
+                "image_b64": base64.b64encode(_thumb(thumb, STRIP_SIDE)).decode(),
+                "sharpness": _norm(strip_raw[i], lo, hi),
+                "rank": rank_at.get(round(ts, 1)),
+            }
+            for i, ((ts, _), thumb) in enumerate(zip(raw_frames, thumbs))
+        ]
+
+        return {"frames": selected, "sampled": sampled}
 
     finally:
         os.unlink(tmp_path)

@@ -110,7 +110,7 @@ const STEPS = [
   },
   {
     icon: ScanEye, title: "Analyze", time: "~30 sec",
-    desc: "Scenes detected, every frame scored, and the strongest moments ranked.",
+    desc: "Frames sampled across the clip, scenes detected, and the strongest moments ranked.",
   },
   {
     icon: Download, title: "Export", time: "~5 sec",
@@ -155,7 +155,7 @@ export default function NoirLanding({ onStart }: Props) {
               Find the one frame worth sharing<span className="text-electric">.</span>
             </h1>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-bone/75 md:text-xl">
-              Kadr watches every frame of your video, ranks the strongest moments,
+              Kadr scans your video from start to finish, ranks the strongest moments,
               and shows you exactly why — so you keep the one shot worth posting.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-5">
@@ -208,7 +208,7 @@ export default function NoirLanding({ onStart }: Props) {
         <section className="mx-auto max-w-6xl px-6 py-20" aria-labelledby="eval-heading">
           <p className="text-sm font-semibold uppercase tracking-[0.24em] text-bone/65">What Kadr evaluates</p>
           <h2 id="eval-heading" className="mt-4 max-w-[22ch] text-4xl font-bold tracking-tight md:text-5xl">
-            Every frame, ranked and explained.
+            Every pick, ranked and explained.
           </h2>
           <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-bone/10 bg-bone/10 md:grid-cols-4">
             {EVALUATES.map((a) => (

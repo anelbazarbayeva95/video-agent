@@ -4,8 +4,10 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 from dotenv import load_dotenv
+from pydantic import BaseModel
 
-from frames import extract_best_frames
+from frames import analyze_video
+from chat import answer_question
 from sticker import generate_sticker, STYLES
 from reframe import smart_crop, ASPECTS
 from asset_pack import build_asset_pack
@@ -17,7 +19,10 @@ app = FastAPI(title="Kadr API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000", "https://*.vercel.app"],
+    allow_origins=[
+        "http://localhost:5173", "http://localhost:3000", "https://*.vercel.app",
+        "https://kadr.world", "https://www.kadr.world",
+    ],
     allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["*"],
     allow_headers=["*"],
@@ -41,8 +46,44 @@ async def best_frames(
 
     contents = await file.read()
     try:
-        frames = extract_best_frames(contents, ext, prompt, count=count)
-        return {"frames": frames}
+        return analyze_video(contents, ext, prompt, count=count)
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
+class ChatFrame(BaseModel):
+    timestamp: float | None = None
+    reason: str | None = None
+    scene: str | None = None
+    metrics: dict | None = None
+    evidence: list[str] | None = None
+    image_b64: str | None = None
+
+
+class ChatTurn(BaseModel):
+    role: str
+    text: str
+
+
+class ChatRequest(BaseModel):
+    question: str
+    frames: list[ChatFrame]
+    history: list[ChatTurn] = []
+    can_rerank: bool = True
+
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+    """Ask Kadr: answer a question about the frames the client already has."""
+    try:
+        return answer_question(
+            req.question,
+            [f.model_dump() for f in req.frames],
+            [t.model_dump() for t in req.history],
+            can_rerank=req.can_rerank,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     except Exception as e:
         raise HTTPException(500, str(e))
 

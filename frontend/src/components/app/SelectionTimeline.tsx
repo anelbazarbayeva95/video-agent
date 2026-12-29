@@ -1,9 +1,10 @@
 import type { BestFrame } from "../../api";
 
 // A selection timeline — NOT a heatmap. It marks where along the video the
-// selected frames were picked from. (A heatmap would need a score/activity
-// value across ALL sampled frames, which we don't surface.) Clicking a marker
-// opens that frame.
+// selected frames were picked from. Clicking a marker opens that frame. It is
+// the fallback for results without per-frame data (the sample demo, or an
+// older backend); live results show Filmstrip.tsx instead, which also plots
+// measured sharpness across every analyzed frame.
 //
 // Requires a real video `duration`: without it we can't honestly place markers
 // on a full-video axis. Falling back to the largest timestamp would put the
