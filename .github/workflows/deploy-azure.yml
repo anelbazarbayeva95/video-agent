@@ -6,13 +6,18 @@
 # -> tell the Azure Web App to pull the new image.
 name: Deploy backend to Azure
 
+# Manual only. It used to run on every backend push to main, but the Azure
+# deploy step now fails ("Failed to get app runtime OS": the Web App or its
+# publish profile is gone), so each backend merge showed a red run. Restore the
+# push trigger below if the Azure app is brought back; the supported deploy
+# path is deploy/cloud-run.sh.
 on:
-  workflow_dispatch:            # lets you deploy on demand from the Actions tab
-  push:
-    branches: [main]
-    paths:
-      - "backend/**"
-      - ".github/workflows/deploy-azure.yml"
+  workflow_dispatch:            # deploy on demand from the Actions tab
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "backend/**"
+  #     - ".github/workflows/deploy-azure.yml"
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/kadr-api

@@ -62,16 +62,19 @@ Both together: `./start.sh` (expects `backend/.venv` + `backend/.env`). Frontend
 - **The theme is light**, driven by semantic tokens, not raw colors: `ink` = white canvas (and text-on-accent), `ash` = light card, `bone` = dark body text/borders, `ember` = near-black CTA accent, `electric` (#2E6BFF) = the single signature color, reserved for ranking (logo, `#1` badge, metric bars, selected states). Prefer these tokens over hardcoded `white`/`black`.
 - **Measured-vs-AI honesty is a hard design rule.** Only deterministically-computed values (the Pillow `metrics`) may be shown as numbers under "Measured metrics." Gemini's outputs — the `reason` and the `scores` (sharpness/face/composition) — are subjective judgments; label them "AI interpretation" and never render them as precise numeric scores. The overall score is surfaced as a **rank** (`#1`/`#2`), never a raw 0–100. This applies to the sample demo too: its measured metrics are real measurements of the sample images, never invented.
 
-## Deploy (current setup)
+## Deploy
 
-- **Frontend → Vercel** (production = `main`). Auto-deploys on push to `main`. Set `VITE_API_URL` to the backend URL in Vercel env; the code also falls back to the live Render host.
-- **Backend → Render** (Docker via `backend/Dockerfile`, `render.yaml` blueprint, **free** tier, service `kadr-api` → `kadr-api.onrender.com`). CORS in `main.py` allows `*.vercel.app`.
-  - **Auto-Deploy is Off — backend changes deploy manually:** Render → kadr-api → **Manual Deploy → Deploy latest commit**. A frontend merge to `main` does NOT ship backend changes.
-  - **Render must build the `main` branch.** The service's Build → Branch was once left pointing at a feature branch, so merges to `main` silently never deployed. If a backend fix seems not to take effect, check Build → Branch first.
-  - `GEMINI_API_KEY` is a Render env var (`sync: false` in `render.yaml`), never committed. With the lazy client, a missing key keeps `/health` green but analysis fails — so confirm it's set after touching the service.
-- **Free-tier limits matter.** The instance is **0.1 CPU / 512 MB** and spins down when idle (~50s cold start). Its health check times out at 5s. Large uploads (e.g. 4K/UHD clips) can OOM or CPU-starve the instance mid-analysis and drop the connection ("Can't reach the Kadr server"); prefer 1080p, short clips for the live demo. An UptimeRobot ping to `/health` keeps it warm (`.github/workflows/keep-alive.yml` is a backup pinger).
+- **Frontend → Vercel** (production = `main`). Auto-deploys on push to `main`. `VITE_API_URL` in the Vercel project's env vars is the backend the live site talks to; without it the code falls back to the Render host. **That env var is the source of truth for where production's backend is** — the backend has moved several times (Railway → Render → Azure App Service), so check it before assuming a host.
+- **Backend → Google Cloud Run** via `deploy/cloud-run.sh PROJECT_ID [REGION]`, run from the repo root in Cloud Shell (same pattern as the AuditPilot repo). It builds `backend/Dockerfile` with Cloud Build, keeps `GEMINI_API_KEY` in Secret Manager (secret `gemini-api-key`, shared with AuditPilot when both are in one project), deploys service `kadr-api`, and prints the URL to put in `VITE_API_URL`. Nothing deploys the backend automatically: **after a backend change is merged, re-run the script.**
+  - It asks before creating a service that doesn't exist yet. If Kadr already runs under another name, pass `SERVICE=<name>` or a second service is created.
+  - If an existing service has `GEMINI_API_KEY` set as a plain env var, the deploy fails on the variable's type; remove that env var from the service once, then re-run.
+  - Cloud Run rejects request bodies over **32 MiB**, so larger videos fail before reaching the app.
+  - `backend/.gcloudignore` keeps `.env` out of the upload; keep it in step with `.dockerignore`.
+- **Earlier hosts, still in the repo:** `render.yaml` (free Render service `kadr-api.onrender.com`, auto-deploy off, 0.1 CPU / 512 MB, ~50s cold start, pinged by `.github/workflows/keep-alive.yml`), `railway.json` / `Procfile` / `nixpacks.toml` (Railway, dead), and `.github/workflows/deploy-azure.yml` + `docs/DEPLOY_AZURE.md` (Azure App Service; manual-only since its deploy step started failing).
+- CORS in `main.py` allows `*.vercel.app`, `kadr.world` and localhost; a new frontend origin has to be added there.
+- With the lazy Gemini client, a missing key keeps `/health` green but analysis fails, so confirm the key after touching the service.
 
 ## Working agreement
 
 - Develop on a feature branch and open a PR to `main` (don't push to `main` directly).
-- After a backend change is merged, remind the human to **Manual Deploy** in Render.
+- After a backend change is merged, remind the human to redeploy the backend (`deploy/cloud-run.sh`, or Manual Deploy if production still points at Render).
