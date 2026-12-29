@@ -3,24 +3,28 @@ import { useReducedMotion } from "framer-motion";
 
 // The Kadr 3D mark: a stack of slide mounts that fans open while the one chosen
 // frame lifts out. Modelled and rendered in Blender (frontend/brand/frame_stack.py)
-// to a 6x6 sprite sheet, so it needs no 3D library at runtime: a canvas just
-// draws the cell for the current progress.
+// to sprite sheets, so it needs no 3D library at runtime: a canvas just draws
+// the cell for the current progress.
 //
 //   progress 0 = closed stack, 1 = fanned open with the chosen frame raised.
-const SHEET = "/brand/frame-stack.webp";
-const COLS = 6;
-const ROWS = 6;
-const FRAMES = COLS * ROWS;
+//
+// Two sheets: a small one for the upload box and the analyzing status, and a
+// large one (`hd`) for the landing hero, where the mark is shown big enough
+// that the small sheet looks soft on high-density screens.
+const SHEETS = {
+  sd: { src: "/brand/frame-stack.webp", cols: 6, rows: 6 },      // 440 px cells
+  hd: { src: "/brand/frame-stack-hd.webp", cols: 5, rows: 5 },   // 800 px cells
+} as const;
 
-let sheet: Promise<HTMLImageElement> | null = null;
-function loadSheet() {
-  sheet ??= new Promise((resolve, reject) => {
+const cache: Partial<Record<keyof typeof SHEETS, Promise<HTMLImageElement>>> = {};
+function loadSheet(key: keyof typeof SHEETS) {
+  cache[key] ??= new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = reject;
-    img.src = SHEET;
+    img.src = SHEETS[key].src;
   });
-  return sheet;
+  return cache[key]!;
 }
 
 type Mode =
@@ -32,10 +36,12 @@ type Mode =
 export default function FrameStack({
   mode = "open",
   active = false,
+  hd = false,
   className = "",
 }: {
   mode?: Mode;
   active?: boolean;
+  hd?: boolean;
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -62,7 +68,10 @@ export default function FrameStack({
     };
     if (mode === "pointer" && !reduce) window.addEventListener("pointermove", onMove, { passive: true });
 
-    loadSheet()
+    const key = hd ? "hd" : "sd";
+    const { cols: COLS, rows: ROWS } = SHEETS[key];
+    const FRAMES = COLS * ROWS;
+    loadSheet(key)
       .then((img) => {
         if (!alive) return;
         const cw = img.naturalWidth / COLS;
@@ -104,7 +113,7 @@ export default function FrameStack({
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [mode, reduce]);
+  }, [mode, reduce, hd]);
 
   return <canvas ref={canvas} aria-hidden="true" className={`block aspect-square ${className}`} />;
 }
