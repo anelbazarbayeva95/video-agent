@@ -88,7 +88,7 @@ const FACTS = [
   { n: 16, pre: "up to", label: "frames sampled per clip" },
   { n: 4, pre: "", label: "things scored on every frame" },
   { n: 31, pre: "", unit: "MB", label: "largest clip you can upload" },
-  { n: 0, pre: "", label: "accounts or sign-ups needed" },
+  { n: 0, pre: "", label: "accounts or logins needed" },
 ];
 
 const TICKER = ["Sharpness", "Composition", "Faces", "Variety", "Exposure", "Lighting"];

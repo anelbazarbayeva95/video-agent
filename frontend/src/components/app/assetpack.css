@@ -99,3 +99,11 @@
 @media (prefers-reduced-motion: reduce) {
   .kadr-ticker, .kadr-glow { animation: none; }
 }
+
+/* No orphan words: never leave a single word alone on the last line.
+   `balance` evens out the lines of any text block, so the last line always
+   carries more than one word. (`pretty` was tried and still orphans short
+   two-line text.) */
+.kadr-app :is(h1, h2, h3, h4, p, li, dt, dd, figcaption, blockquote, label, button, a) {
+  text-wrap: balance;
+}

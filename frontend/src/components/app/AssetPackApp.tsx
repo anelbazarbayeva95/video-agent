@@ -305,7 +305,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
             <div className="mt-3 flex items-center justify-between rounded-2xl border border-bone/10 bg-ash px-5 py-4">
               <div>
                 <p className="text-sm font-semibold text-bone/85">How many frames?</p>
-                <p className="mt-1 text-sm text-bone/65">Kadr returns up to this many, and never pads with near-duplicates.</p>
+                <p className="mt-1 text-sm text-bone/65">Kadr returns up to this many, and never pads with lookalikes.</p>
               </div>
               <select
                 value={count}
