@@ -15,7 +15,23 @@ expand/outpaint, and the streaming asset-pack pipeline. Powered by Gemini and
 ffmpeg. This folder is self-contained and deploys as a Docker image, so it runs
 on any Docker host.
 
-## Deploy on Render (free, no credit card) — recommended
+## Deploy on Google Cloud Run
+
+From the repo root, in Google Cloud Shell:
+
+```bash
+./deploy/cloud-run.sh YOUR_PROJECT_ID          # region defaults to us-east1
+```
+
+The script enables the APIs, stores the Gemini key in Secret Manager (it asks
+for it once), builds this `Dockerfile` with Cloud Build, deploys the `kadr-api`
+service and prints its URL. Re-run it after every backend change; nothing
+deploys the backend automatically. If Kadr already runs there under another
+name, pass it: `SERVICE=that-name ./deploy/cloud-run.sh YOUR_PROJECT_ID`.
+
+Cloud Run rejects uploads over 32 MiB, so trim or compress larger clips.
+
+## Deploy on Render (free, no credit card)
 
 The repo ships a `render.yaml` blueprint that builds this `Dockerfile`.
 
