@@ -69,7 +69,7 @@ Both together: `./start.sh` (expects `backend/.venv` + `backend/.env`). Frontend
 - **Results layout:** on desktop the left column is video, filmstrip and frame analysis; the right column is Best Frames and Ask Kadr. On a phone they stack as video, best frames, analysis, chat (CSS `order`, see `AssetPackApp.tsx`). Left/right arrow keys step through the picks.
 - **Type and color:** Geist for text, Geist Mono for the small uppercase labels and timecodes, and Instrument Serif italic for one accent word per heading (class `kadr-accent`, never body text). Canvas is warm paper (`ink` #FAFAF8), panels `ash`, one accent (`electric`); the example band and closing call to action are dark (`ember`) for contrast.
 - **Motion rules:** framer-motion with the `k-ease` curve; every animation respects `prefers-reduced-motion`. framer-motion owns `transform` on a `motion.*` element, so never centre one with a Tailwind `translate` class (that was the cause of the old hero caption overflowing).
-- **Copy:** no em-dashes in visible text. The upload limit (31 MB, from Cloud Run's 32 MiB request cap) is stated on the upload screen and enforced in `AssetPackApp.tsx`.
+- **Copy:** no em-dashes in visible text, and no orphan words (a single word alone on the last line). `assetpack.css` sets `text-wrap: balance` on all text blocks inside `.kadr-app`; avoid hyphenated words at the end of short labels, since a line can still break at the hyphen. The upload limit (31 MB, from Cloud Run's 32 MiB request cap) is stated on the upload screen and enforced in `AssetPackApp.tsx`.
 
 ## Deploy
 
