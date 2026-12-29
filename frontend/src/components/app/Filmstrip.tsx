@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from "framer-motion";
 import type { SampledFrame } from "../../api";
 
 // Every frame Kadr analyzed, in time order, with the ranked picks marked.
@@ -25,6 +26,7 @@ export default function Filmstrip({
   onSelect: (i: number) => void;    // a pick was clicked
   onSeek: (t: number) => void;      // any other analyzed frame was clicked
 }) {
+  const reduce = useReducedMotion();
   if (sampled.length === 0) return null;
   const picks = sampled.filter((s) => s.rank != null).length;
 
@@ -60,20 +62,26 @@ export default function Filmstrip({
                 className="group flex cursor-pointer flex-col gap-1"
               >
                 <span className="flex h-7 items-end">
-                  <span
-                    className={`block w-full rounded-sm transition-colors ${
+                  <motion.span
+                    className={`block w-full origin-bottom rounded-sm transition-colors ${
                       pick ? "bg-electric" : "bg-bone/20 group-hover:bg-bone/40"
                     }`}
                     style={{ height: `${Math.max(8, s.sharpness)}%` }}
+                    initial={{ scaleY: reduce ? 1 : 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: 0.15 + i * 0.025 }}
                   />
                 </span>
-                <span
-                  className={`relative block aspect-square overflow-hidden rounded-md bg-bone/[0.06] transition ${
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.4, delay: i * 0.025 }}
+                  className={`relative block aspect-square overflow-hidden rounded-md bg-bone/[0.06] transition group-hover:-translate-y-0.5 ${
                     on
                       ? "shadow-[0_0_0_2px_#FFFFFF,0_0_0_4px_#2E6BFF]"
                       : pick
                         ? "shadow-[0_0_0_2px_#2E6BFF]"
-                        : "opacity-60 group-hover:opacity-100"
+                        : "saturate-[0.6] group-hover:saturate-100"
                   }`}
                 >
                   <img
@@ -86,7 +94,7 @@ export default function Filmstrip({
                       #{s.rank}
                     </span>
                   )}
-                </span>
+                </motion.span>
               </button>
             );
           })}

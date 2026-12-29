@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { Sparkles, Download, Wand2, Check } from "lucide-react";
 import type { BestFrame } from "../../api";
 import { FRAME_EDITOR } from "../../features";
@@ -10,7 +11,7 @@ import { FRAME_EDITOR } from "../../features";
 //    (pure Pillow on the backend). We never invent numbers; the metric section
 //    only renders when the backend supplied real values.
 function ts(t?: number) {
-  if (t == null) return "—";
+  if (t == null) return "n/a";
   const m = Math.floor(t / 60);
   const s = Math.floor(t % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
@@ -26,7 +27,12 @@ function MetricBar({ label, value }: { label: string; value: number }) {
     <div className="flex items-center gap-3">
       <span className="w-24 shrink-0 text-[11px] text-bone/45">{label}</span>
       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-bone/[0.08]">
-        <span className="block h-full rounded-full bg-electric" style={{ width: `${w}%` }} />
+        <motion.span
+          className="block h-full rounded-full bg-electric"
+          initial={false}
+          animate={{ width: `${w}%` }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        />
       </span>
       <span className="w-7 shrink-0 text-right text-[11px] tabular-nums text-bone/60">{value}</span>
     </div>
@@ -58,31 +64,43 @@ export default function FrameAnalysis({
 
   return (
     <div className="rounded-2xl border border-bone/10 bg-ash p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <span className="text-xs uppercase tracking-[0.18em] text-bone/60">Frame analysis</span>
-        <span className="rounded-full bg-electric px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span className="whitespace-nowrap text-xs uppercase tracking-[0.18em] text-bone/60">Frame analysis</span>
+        <motion.span
+          key={rank}
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 500, damping: 24 }}
+          className="rounded-full bg-electric px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white"
+        >
           #{rank}
-        </span>
-        <span className="text-sm text-bone/55">
+        </motion.span>
+        <span className="whitespace-nowrap text-sm text-bone/55">
           {rank === 1 ? "Kadr's top pick" : `Ranked #${rank}`} of {total}
         </span>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 md:grid-cols-[1.15fr_1fr]">
         {/* Why — Gemini's subjective read */}
         <div>
           <p className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-bone/45">
             <Sparkles size={12} /> Why Kadr picked this
             <span className="normal-case tracking-normal text-bone/50">· AI interpretation</span>
           </p>
-          <p className="text-[15px] leading-relaxed text-bone/80">
+          <motion.p
+            key={rank}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="text-[15px] leading-relaxed text-bone/80"
+          >
             {frame.reason || "This frame ranked among the strongest moments in the clip."}
-          </p>
+          </motion.p>
 
           <div className="mt-5 grid grid-cols-2 gap-4 text-sm">
             <div>
               <p className="text-[11px] uppercase tracking-[0.14em] text-bone/45">Scene</p>
-              <p className="mt-0.5 text-bone/80">{frame.scene?.label || "—"}</p>
+              <p className="mt-0.5 text-bone/80">{frame.scene?.label || "n/a"}</p>
             </div>
             <div>
               <p className="text-[11px] uppercase tracking-[0.14em] text-bone/45">Timestamp</p>

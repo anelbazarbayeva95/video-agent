@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
-import { Upload, RotateCcw, Loader, Sparkles } from "lucide-react";
+import { RotateCcw, Sparkles, MessageCircle } from "lucide-react";
 import { getBestFrames, waitForServer, isConnectionError, frameSrc } from "../../api";
 import type { BestFrame, SampledFrame } from "../../api";
 import { SAMPLE_FRAMES, SAMPLE_TITLE } from "./sampleData";
@@ -11,10 +11,13 @@ import FrameAnalysis from "./FrameAnalysis";
 import AskKadr from "./AskKadr";
 import AssetLightbox, { type PreviewItem } from "./AssetLightbox";
 import { KadrWordmark } from "../Brand";
+import FrameStack from "../brand/FrameStack";
 import "./assetpack.css";
 
 const OFFLINE_MSG =
-  "Can't reach the Kadr server — it may be offline or starting up. Give it a moment and try again.";
+  "Can't reach the Kadr server. It may be offline or starting up. Give it a moment and try again.";
+
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 // The backend runs on Cloud Run, which rejects request bodies over 32 MiB
 // before they reach the app. That rejection carries no CORS headers, so the
@@ -55,6 +58,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
   const [preference, setPreference] = useState<string | null>(null);
   // Bumped on every new result set so Ask Kadr starts a fresh conversation.
   const [resultId, setResultId] = useState(0);
+  const [hot, setHot] = useState(false);       // pointer over, or a file dragged over, the dropzone
   const fileInput = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -150,6 +154,24 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     [frames],
   );
 
+  // Left / right arrows step through the ranked picks (not while typing, and
+  // not while the video element itself has focus and uses the arrows to seek).
+  useEffect(() => {
+    if (frames.length < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = document.activeElement as HTMLElement | null;
+      if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "VIDEO"].includes(el.tagName))) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      const d = e.key === "ArrowRight" ? 1 : -1;
+      selectFrame((selected + d + frames.length) % frames.length);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [frames.length, selected, selectFrame]);
+
   // Jump the video to an analyzed frame that wasn't picked.
   const seek = useCallback((t: number) => {
     const v = videoRef.current;
@@ -231,16 +253,25 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
           <div className="mx-auto mt-10 w-full max-w-2xl">
             <motion.button
               onClick={() => fileInput.current?.click()}
-              onDrop={onDrop}
-              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                setHot(false);
+                onDrop(e);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setHot(true);
+              }}
+              onDragLeave={() => setHot(false)}
+              onPointerEnter={() => setHot(true)}
+              onPointerLeave={() => setHot(false)}
+              onFocus={() => setHot(true)}
+              onBlur={() => setHot(false)}
               initial={{ opacity: 0, y: reduce ? 0 : 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="group flex min-h-[300px] w-full flex-col items-center justify-center gap-4 rounded-3xl border border-dashed border-bone/15 bg-bone/[0.02] px-8 text-center text-bone transition hover:border-bone/30 hover:bg-bone/[0.04]"
+              className={`group flex min-h-[300px] w-full flex-col items-center justify-center gap-3 rounded-3xl border border-dashed px-8 py-8 text-center text-bone transition duration-300 ${hot ? "border-electric/60 bg-electric/[0.04]" : "border-bone/15 bg-bone/[0.02]"}`}
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-bone/10 bg-bone/[0.04] text-ember transition group-hover:scale-105">
-                <Upload size={24} />
-              </div>
+              <FrameStack mode="hover" active={hot} className="-mb-2 w-44" />
               <div>
                 <p className="text-lg font-medium">Drop a video to analyze</p>
                 <p className="mt-1 text-sm text-bone/65">
@@ -250,6 +281,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
               <span className="mt-2 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-ink transition group-hover:bg-[#26262B]">
                 Choose Video
               </span>
+              <span className="text-xs text-bone/50">MP4, MOV or WebM · up to 31 MB</span>
               <input
                 ref={fileInput}
                 type="file"
@@ -285,7 +317,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 <Sparkles size={14} /> Try a sample clip
               </button>
               <span className="text-xs text-bone/45">
-                See a pre-analyzed result instantly — no upload, no waiting.
+                See a pre-analyzed result instantly. No upload, no waiting.
               </span>
             </div>
           </div>
@@ -305,10 +337,18 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                   </span>
                 )}
                 {duration != null && <span>{ts(duration)}</span>}
-                {frames.length > 0 && <span><span className="text-bone/85">{frames.length}</span> best frames</span>}
+                {frames.length > 0 && <span><span className="text-bone/85">{frames.length}</span> best {frames.length === 1 ? "frame" : "frames"}</span>}
                 {analyzed != null && <span>{analyzed} frames analyzed</span>}
                 {elapsed != null && <span>in {elapsed.toFixed(1)}s</span>}
                 {running && frames.length === 0 && <span>Analyzing…</span>}
+                {frames.length > 0 && (
+                  <a
+                    href="#ask-kadr"
+                    className="flex items-center gap-1.5 rounded-full border border-electric/40 bg-electric/[0.08] px-2.5 py-0.5 text-[11px] font-semibold text-electric no-underline lg:hidden"
+                  >
+                    <MessageCircle size={11} /> Ask Kadr
+                  </a>
+                )}
                 {preference && (
                   <span className="max-w-[40ch] truncate rounded-full bg-electric/15 px-2 py-0.5 text-[11px] font-semibold text-electric">
                     Ranked for: {preference}
@@ -317,21 +357,27 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
               </div>
             </div>
 
-            {/* Video hero (left) + inspector (right) */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-              <div className="space-y-3">
+            {/* Desktop: video, filmstrip and frame analysis on the left; best frames
+                and Ask Kadr on the right. On a phone they stack as video, best
+                frames, analysis, chat. */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+              <div className="order-1 space-y-3 lg:col-start-1 lg:row-start-1">
                 <p className="text-xs uppercase tracking-[0.18em] text-bone/60">
                   {sample ? "Selected frame" : "Source video"}
                 </p>
                 {videoUrl && (
-                  <video
-                    ref={videoRef}
-                    src={videoUrl}
-                    controls
-                    // Fill the column for landscape, but cap height so a vertical
-                    // clip doesn't become a giant tower; both maxes preserve aspect.
-                    className="mx-auto block max-h-[70vh] max-w-full rounded-2xl border border-bone/10 bg-black"
-                  />
+                  <div className="relative mx-auto w-fit max-w-full overflow-hidden rounded-2xl border border-bone/10 bg-black">
+                    <video
+                      ref={videoRef}
+                      src={videoUrl}
+                      controls
+                      // Fill the column for landscape, but cap height so a vertical
+                      // clip doesn't become a giant tower; both maxes preserve aspect.
+                      className="block max-h-[70vh] max-w-full"
+                    />
+                    {/* Kadr reading through the clip while the analysis runs */}
+                    {running && <span className="kadr-scan" />}
+                  </div>
                 )}
                 {sample && current && (
                   <div className="relative">
@@ -344,7 +390,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                       Sample · frame #{selected + 1}
                     </span>
                     <p className="mt-2 text-xs text-bone/50">
-                      Pre-analyzed demo — select any ranked frame to inspect it. Upload your own video for a live analysis.
+                      Pre-analyzed demo. Select any ranked frame to inspect it, or upload your own video for a live analysis.
                     </p>
                   </div>
                 )}
@@ -354,18 +400,12 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 {running && (
                   <div className="rounded-2xl border border-bone/10 bg-ash px-4 py-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-bone/85">
-                      <motion.span
-                        animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 0.9, ease: "linear" }}
-                        className="flex"
-                      >
-                        <Loader size={14} />
-                      </motion.span>
+                      <FrameStack mode="loop" className="-my-4 -ml-2 w-20 shrink-0" />
                       {waking ? "Starting the Kadr server…" : `${STAGES[stage]}…`}
                     </div>
                     {waking ? (
                       <p className="mt-2 text-xs text-bone/60">
-                        The free server sleeps when idle — the first run can take up to a minute.
+                        The server sleeps when idle, so the first run can take a little longer.
                       </p>
                     ) : (
                       <>
@@ -373,7 +413,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                           {STAGES.map((_, i) => (
                             <span
                               key={i}
-                              className={`h-1 flex-1 rounded-full ${i <= stage ? "bg-electric" : "bg-bone/15"}`}
+                              className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= stage ? "bg-electric" : "bg-bone/15"}`}
                             />
                           ))}
                         </div>
@@ -399,7 +439,8 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 )}
               </div>
 
-              <div className="space-y-4">
+              <div className="contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:space-y-4">
+                <div className="order-2 space-y-4">
                 <RankedFrames
                   frames={frames}
                   selected={selected}
@@ -411,30 +452,45 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 {frames.length > 0 && sampled.length === 0 && (
                   <SelectionTimeline frames={frames} selected={selected} onSelect={selectFrame} />
                 )}
+                </div>
+                {frames.length > 0 && (
+                  <motion.div
+                    id="ask-kadr"
+                    key={`chat-${resultId}`}
+                    initial={{ opacity: 0, y: reduce ? 0 : 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, ease: EASE, delay: 0.35 }}
+                    className="order-4 scroll-mt-24"
+                  >
+                    <AskKadr
+                      key={resultId}
+                      frames={frames}
+                      selected={selected}
+                      onSelect={selectFrame}
+                      onRerank={file && !running ? (pref) => analyze(file, pref) : undefined}
+                    />
+                  </motion.div>
+                )}
               </div>
+
+              {frames.length > 0 && (
+                <motion.div
+                  key={`analysis-${resultId}`}
+                  initial={{ opacity: 0, y: reduce ? 0 : 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, ease: EASE, delay: 0.2 }}
+                  className="order-3 lg:col-start-1 lg:row-start-2"
+                >
+                  <FrameAnalysis
+                    frame={current}
+                    rank={selected + 1}
+                    total={frames.length}
+                    onDownload={() => downloadFrame(selected)}
+                    onEdit={() => setEditor(editItem(selected))}
+                  />
+                </motion.div>
+              )}
             </div>
-
-            {/* Frame analysis — full width */}
-            {frames.length > 0 && (
-              <FrameAnalysis
-                frame={current}
-                rank={selected + 1}
-                total={frames.length}
-                onDownload={() => downloadFrame(selected)}
-                onEdit={() => setEditor(editItem(selected))}
-              />
-            )}
-
-            {/* Ask Kadr — chat about the ranked frames */}
-            {frames.length > 0 && (
-              <AskKadr
-                key={resultId}
-                frames={frames}
-                selected={selected}
-                onSelect={selectFrame}
-                onRerank={file && !running ? (pref) => analyze(file, pref) : undefined}
-              />
-            )}
           </div>
         )}
       </main>

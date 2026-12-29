@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Upload, ScanEye, Download } from "lucide-react";
 import { KadrWordmark } from "../Brand";
+import FrameStack from "../brand/FrameStack";
 import "../app/assetpack.css";
 
 interface Props {
@@ -8,30 +9,6 @@ interface Props {
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-function Float({
-  children, delay = 0, className, style,
-}: {
-  children?: React.ReactNode; delay?: number; className?: string; style?: React.CSSProperties;
-}) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      style={style}
-      initial={{ opacity: 0, y: reduce ? 0 : 24, scale: reduce ? 1 : 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.7, ease: EASE, delay }}
-    >
-      <motion.div
-        animate={reduce ? undefined : { y: [0, -6, 0] }}
-        transition={{ repeat: Infinity, duration: 5.5, ease: "easeInOut", delay: delay + 1 }}
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-}
 
 function Rank({ n }: { n: number }) {
   return (
@@ -55,58 +32,96 @@ function Timecode({ t }: { t: string }) {
 
 const card = "relative overflow-hidden rounded-xl border border-bone/10 shadow-xl";
 
-/* Hero visual: a real source clip resolving into its ranked best frames. */
-function HeroMotion() {
+/* Hero visual: the 3D frame stack. It opens on load and then follows the
+   pointer, with two annotations that mirror the real results screen. */
+function HeroStack() {
+  const reduce = useReducedMotion();
   return (
-    <div className="relative mx-auto h-[420px] w-full max-w-[560px] sm:h-[460px]" aria-hidden="true">
-      {/* source clip */}
-      <Float delay={0.05} className="absolute left-[8%] top-0 z-20 w-[84%]">
-        <div className={`${card} aspect-video`}>
-          <img src="/screenshots/v02-06.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+    <div className="relative mx-auto w-full min-w-0 max-w-[520px]" aria-hidden="true">
+      <div className="pointer-events-none absolute inset-[12%] rounded-full bg-electric/10 blur-3xl" />
+      <motion.div
+        initial={{ opacity: 0, scale: reduce ? 1 : 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.9, ease: EASE, delay: 0.1 }}
+      >
+        <FrameStack mode="pointer" className="relative w-full" />
+      </motion.div>
+      <motion.span
+        initial={{ opacity: 0, x: reduce ? 0 : 12 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.6, ease: EASE, delay: 1.1 }}
+        className="absolute right-[13%] top-[7%] flex items-center gap-1.5 rounded-full bg-electric px-2.5 py-1 text-[11px] font-bold tabular-nums text-white shadow-lg"
+      >
+        #1 <span className="font-mono font-normal opacity-85">00:09</span>
+      </motion.span>
+      <motion.div
+        initial={{ opacity: 0, y: reduce ? 0 : 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: EASE, delay: 1.3 }}
+        className="absolute inset-x-[7%] bottom-[3%] mx-auto max-w-[320px] rounded-xl border border-bone/10 bg-ink/95 px-3 py-2 shadow-xl backdrop-blur"
+      >
+        <p className="m-0 text-[10px] font-semibold uppercase tracking-[0.14em] text-electric">Why #1</p>
+        <p className="m-0 mt-0.5 text-xs leading-snug text-bone/80">
+          Face sharp and forward, balanced framing, soft window light.
+        </p>
+      </motion.div>
+    </div>
+  );
+}
+
+const PICKS = [
+  { n: 1, src: "/screenshots/v02-03.jpg", t: "00:09", pos: "center 30%" },
+  { n: 2, src: "/screenshots/v02-05.jpg", t: "00:04", pos: "30% center" },
+  { n: 3, src: "/screenshots/v02-01.jpg", t: "00:12", pos: "center 65%" },
+];
+
+/* A real source clip resolving into its ranked best frames. */
+function Example() {
+  const reduce = useReducedMotion();
+  const reveal = (delay: number) => ({
+    initial: { opacity: 0, y: reduce ? 0 : 24 },
+    whileInView: { opacity: 1, y: 0 },
+    viewport: { once: true, margin: "-60px" },
+    transition: { duration: 0.7, ease: EASE, delay },
+  });
+  return (
+    <section className="mx-auto max-w-6xl px-6 pb-20" aria-labelledby="example-heading">
+      <h2 id="example-heading" className="sr-only">An example</h2>
+      <div className="grid grid-cols-1 items-center gap-5 rounded-3xl border border-bone/10 bg-ash p-5 md:grid-cols-[1.15fr_auto_1.6fr] md:p-7">
+        <motion.div {...reveal(0)} className={`${card} aspect-video`}>
+          <img src="/screenshots/v02-06.jpg" alt="A dancer by a window, the source clip" className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
             <span className="h-1.5 w-1.5 rounded-full bg-electric" /> Source clip
           </span>
           <Timecode t="00:16" />
+          {/* scan line: Kadr reading through the clip */}
+          {!reduce && <span className="kadr-scan" />}
+        </motion.div>
+        <motion.span {...reveal(0.15)} className="mx-auto flex h-9 w-9 rotate-90 items-center justify-center rounded-full bg-ember text-ink md:rotate-0">
+          <ArrowRight size={16} />
+        </motion.span>
+        <div className="grid grid-cols-3 gap-3">
+          {PICKS.map((p, i) => (
+            <motion.div
+              key={p.n}
+              {...reveal(0.25 + i * 0.1)}
+              whileHover={reduce ? undefined : { y: -6 }}
+              className={`${card} aspect-[4/5] ${p.n === 1 ? "ring-2 ring-electric ring-offset-2 ring-offset-ash" : ""}`}
+            >
+              <img src={p.src} alt={`Ranked frame ${p.n}`} className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: p.pos }} />
+              <Rank n={p.n} /><Timecode t={p.t} />
+            </motion.div>
+          ))}
         </div>
-      </Float>
-
-      {/* ranked best frames — three visibly different moments */}
-      <Float delay={0.28} className="absolute left-[1%] top-[54%] z-10 w-[31%]">
-        <div className={`${card} aspect-square`}>
-          <img src="/screenshots/v02-03.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "center 30%" }} />
-          <Rank n={1} /><Timecode t="00:09" />
-        </div>
-      </Float>
-      <Float delay={0.38} className="absolute left-[35%] top-[60%] z-10 w-[31%]">
-        <div className={`${card} aspect-square`}>
-          <img src="/screenshots/v02-05.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "30% center" }} />
-          <Rank n={2} /><Timecode t="00:04" />
-        </div>
-      </Float>
-      <Float delay={0.48} className="absolute left-[69%] top-[54%] z-10 w-[31%]">
-        <div className={`${card} aspect-square`}>
-          <img src="/screenshots/v02-01.jpg" alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "center 65%" }} />
-          <Rank n={3} /><Timecode t="00:12" />
-        </div>
-      </Float>
-
-      {/* one concise AI explanation for the top pick */}
-      <Float delay={0.62} className="absolute bottom-[1%] left-1/2 z-30 w-[64%] -translate-x-1/2">
-        <div className="rounded-xl border border-bone/10 bg-ink/95 px-3 py-2 shadow-xl backdrop-blur">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-electric">Why #1</p>
-          <p className="mt-0.5 text-xs leading-snug text-bone/80">
-            Face sharp and forward, balanced framing, soft window light.
-          </p>
-        </div>
-      </Float>
-    </div>
+      </div>
+    </section>
   );
 }
 
 const STEPS = [
   {
     icon: Upload, title: "Upload", time: "~5 sec",
-    desc: "Drop any clip — MP4, MOV, WebM. Phone footage welcome.",
+    desc: "Drop any clip: MP4, MOV or WebM, up to 31 MB. Phone footage welcome.",
   },
   {
     icon: ScanEye, title: "Analyze", time: "~30 sec",
@@ -156,20 +171,22 @@ export default function NoirLanding({ onStart }: Props) {
             </h1>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-bone/75 md:text-xl">
               Kadr scans your video from start to finish, ranks the strongest moments,
-              and shows you exactly why — so you keep the one shot worth posting.
+              and shows you exactly why, so you keep the one shot worth posting.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-5">
               <button
                 onClick={onStart}
-                className="flex items-center gap-2 rounded-full border-0 bg-ember px-7 py-3.5 text-sm font-semibold text-ink transition hover:bg-[#26262B]"
+                className="group flex items-center gap-2 rounded-full border-0 bg-ember px-7 py-3.5 text-sm font-semibold text-ink transition hover:bg-[#26262B] active:scale-[0.97]"
               >
-                Upload a video <ArrowRight size={15} />
+                Upload a video <ArrowRight size={15} className="transition-transform duration-300 ease-k-ease group-hover:translate-x-1" />
               </button>
               <span className="text-sm text-bone/60">Free · no account needed</span>
             </div>
           </motion.div>
-          <HeroMotion />
+          <HeroStack />
         </section>
+
+        <Example />
 
         <div className="mx-auto max-w-6xl border-t border-bone/10 px-6" role="separator" />
 
@@ -211,11 +228,19 @@ export default function NoirLanding({ onStart }: Props) {
             Every pick, ranked and explained.
           </h2>
           <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-bone/10 bg-bone/10 md:grid-cols-4">
-            {EVALUATES.map((a) => (
-              <div key={a.label} className="bg-ash p-6">
-                <p className="text-lg font-semibold text-ember">{a.label}</p>
-                <p className="mt-1 text-sm text-bone/65">{a.sub}</p>
-              </div>
+            {EVALUATES.map((a, i) => (
+              <motion.div
+                key={a.label}
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.6, ease: EASE, delay: i * 0.07 }}
+                className="group bg-ash p-6 transition-colors duration-300 hover:bg-ink"
+              >
+                <span className="mb-4 block h-1 w-6 rounded-full bg-bone/15 transition-all duration-300 ease-k-ease group-hover:w-12 group-hover:bg-electric" />
+                <p className="m-0 text-lg font-semibold text-ember">{a.label}</p>
+                <p className="m-0 mt-1 text-sm text-bone/65">{a.sub}</p>
+              </motion.div>
             ))}
           </div>
         </section>
@@ -228,9 +253,9 @@ export default function NoirLanding({ onStart }: Props) {
             </h2>
             <button
               onClick={onStart}
-              className="inline-flex items-center gap-2 rounded-full border-0 bg-ember px-8 py-4 text-sm font-semibold text-ink transition hover:bg-[#26262B]"
+              className="group inline-flex items-center gap-2 rounded-full border-0 bg-ember px-8 py-4 text-sm font-semibold text-ink transition hover:bg-[#26262B] active:scale-[0.97]"
             >
-              Upload a video <ArrowRight size={15} />
+              Upload a video <ArrowRight size={15} className="transition-transform duration-300 ease-k-ease group-hover:translate-x-1" />
             </button>
           </div>
         </section>
