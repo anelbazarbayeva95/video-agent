@@ -7,6 +7,7 @@ import { SAMPLE_FRAMES, SAMPLE_TITLE } from "./sampleData";
 import SelectionTimeline from "./SelectionTimeline";
 import RankedFrames from "./RankedFrames";
 import FrameAnalysis from "./FrameAnalysis";
+import AskKadr from "./AskKadr";
 import AssetLightbox, { type PreviewItem } from "./AssetLightbox";
 import { KadrWordmark } from "../Brand";
 import "./assetpack.css";
@@ -39,6 +40,10 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
   const [waking, setWaking] = useState(false);
   const [editor, setEditor] = useState<PreviewItem | null>(null);
   const [sample, setSample] = useState(false);
+  // The preference the current ranking was made with (set by Ask Kadr's re-rank).
+  const [preference, setPreference] = useState<string | null>(null);
+  // Bumped on every new result set so Ask Kadr starts a fresh conversation.
+  const [resultId, setResultId] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -53,11 +58,14 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     setFrames(SAMPLE_FRAMES);
     setSelected(0);
     setElapsed(null);
+    setPreference(null);
+    setResultId((n) => n + 1);
     setSample(true);
   }, []);
 
   const analyze = useCallback(
-    async (f: File) => {
+    async (f: File, pref?: string) => {
+      setPreference(pref ?? null);
       setFrames([]);
       setSelected(0);
       setError(null);
@@ -79,8 +87,9 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
           6000,
         );
         try {
-          const fr = await getBestFrames(f, undefined, count);
+          const fr = await getBestFrames(f, pref, count);
           setFrames(fr);
+          setResultId((n) => n + 1);
           setSelected(0);
           setElapsed((performance.now() - t0) / 1000);
         } finally {
@@ -139,6 +148,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     setSelected(0);
     setError(null);
     setElapsed(null);
+    setPreference(null);
     setSample(false);
   }
 
@@ -269,6 +279,11 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 {analyzed != null && <span>{analyzed} frames analyzed</span>}
                 {elapsed != null && <span>in {elapsed.toFixed(1)}s</span>}
                 {running && frames.length === 0 && <span>Analyzing…</span>}
+                {preference && (
+                  <span className="max-w-[40ch] truncate rounded-full bg-electric/15 px-2 py-0.5 text-[11px] font-semibold text-electric">
+                    Ranked for: {preference}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -341,7 +356,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                     <span>{error}</span>
                     {file && !running && (
                       <button
-                        onClick={() => analyze(file)}
+                        onClick={() => analyze(file, preference ?? undefined)}
                         className="flex shrink-0 items-center gap-1.5 rounded-full border border-red-300 bg-transparent px-3 py-1.5 text-xs font-medium text-red-700 transition hover:border-red-500 hover:text-red-900"
                       >
                         <RotateCcw size={12} /> Retry
@@ -373,6 +388,17 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 total={frames.length}
                 onDownload={() => downloadFrame(selected)}
                 onEdit={() => setEditor(editItem(selected))}
+              />
+            )}
+
+            {/* Ask Kadr — chat about the ranked frames */}
+            {frames.length > 0 && (
+              <AskKadr
+                key={resultId}
+                frames={frames}
+                selected={selected}
+                onSelect={selectFrame}
+                onRerank={file && !running ? (pref) => analyze(file, pref) : undefined}
               />
             )}
           </div>

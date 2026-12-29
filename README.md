@@ -56,6 +56,8 @@ Open `http://localhost:5173`
 
 `POST /best-frames` — the primary endpoint, used by the live app. Accepts a video file + optional prompt. Gemini groups the video into scenes, picks the top candidate frames per scene, and returns them ranked as base64 JPEGs with metadata: timestamp, overall score, sub-scores (sharpness, face, composition), grounded evidence bullets, and deterministic pixel-computed metrics (sharpness, exposure).
 
+`POST /chat` — Ask Kadr. Takes a question plus the frames the app already ranked (thumbnails, reasons, measured metrics) and returns a short answer, the ranks it refers to, and an optional preference to re-rank the clip with.
+
 `POST /reframe` — accepts an image file + `aspect` (`16:9`, `9:16`, `1:1`). Gemini detects the subject's bounding box and the image is cropped to that aspect keeping the subject centered (no upscaling or generative expansion). Powers **Resize** in the frame lightbox. Returns a JPEG.
 
 `POST /expand` — accepts an image file + either a preset `aspect` or independent `left`/`right`/`top`/`bottom` drag-out fractions, and generatively outpaints the image to fill the new canvas. Powers **Expand** in the frame lightbox. Returns a JPEG.

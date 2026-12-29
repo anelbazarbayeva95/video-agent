@@ -19,8 +19,9 @@ uvicorn main:app --reload --port 8000
 python -m py_compile frames.py   # quick syntax check (no test runner configured)
 python test_expand.py            # offline geometry test for expand.py (Gemini mocked)
 python test_frames.py            # offline frame-pipeline test (synthetic ffmpeg clip + Gemini mocked)
+python test_chat.py              # offline Ask Kadr test (Gemini mocked)
 ```
-Both `test_*.py` are plain scripts (no pytest) that mock the Gemini call and **run without a `GEMINI_API_KEY`** — they are the only pre-deploy signal available in a sandbox that can't reach the live app. Run `test_frames.py` after any change to `frames.py`.
+All `test_*.py` are plain scripts (no pytest) that mock the Gemini call and **run without a `GEMINI_API_KEY`** — they are the only pre-deploy signal available in a sandbox that can't reach the live app. Run `test_frames.py` after any change to `frames.py`, and `test_chat.py` after any change to `chat.py`.
 
 Frontend (`frontend/`, React + TS + Vite + Tailwind):
 ```bash
@@ -34,17 +35,19 @@ Both together: `./start.sh` (expects `backend/.venv` + `backend/.env`). Frontend
 
 ## Architecture
 
-**Backend** — `main.py` exposes `/health`, `/best-frames` (primary), and the dormant `/asset-pack` (streaming), `/sticker`, `/reframe`, `/expand`. The core is `frames.py::extract_best_frames`:
+**Backend** — `main.py` exposes `/health`, `/best-frames` (primary), `/chat` (Ask Kadr), and the dormant `/asset-pack` (streaming), `/sticker`, `/reframe`, `/expand`. The core is `frames.py::extract_best_frames`:
 1. `ffmpeg` decodes the whole video once and samples up to `SAMPLE_FRAMES` (16) evenly, scaled to ≤1280px (single decode pass — per-timestamp seeking is deliberately avoided because it fails on many phone videos: non-zero start PTS, sparse keyframes → "no packets received"). `pick_video_stream` skips attached cover-art streams.
 2. Each sampled frame is downscaled to a ~512px thumbnail (`_thumb`) and sent to `gemini-2.5-flash`, which groups scenes and scores frames in one call. Full-resolution frame bytes are kept separately for display + metrics.
 3. `_select_diverse` picks the top `count` across scenes (round-robin + aHash near-duplicate dedup).
 4. Deterministic, pixel-computed metrics are attached (`_cv_metrics`: variance-of-Laplacian sharpness + mean-luminance exposure, **pure Pillow, no numpy/opencv**), plus aHash `uniqueness`, grounded `evidence[]` bullets, and `duration`/`analyzed`. Full-resolution frames are returned as base64. Sharpness is min-max normalized across the returned set but **floored at `SHARPNESS_FLOOR` (15)** so the least-sharp good frame never renders as a bare 0.
 
+**Ask Kadr** (`chat.py::answer_question`, `POST /chat`, JSON) answers questions about an already-ranked result. The backend keeps no state, so the client sends the ranked frames with every question (a ≤512px thumbnail each, built in the browser by `frameThumb`, plus reason / scene / measured metrics / evidence) and the last few turns; the video is never re-uploaded. Gemini returns `{answer, frames, rerank}`: `frames` are 1-based ranks (validated against the set, unknown ones dropped) and `rerank` is an optional preference phrase. It reuses `frames.get_client()`.
+
 `sticker.py` / `reframe.py` / `expand.py` / `asset_pack.py` are the older generative features — preserved, not part of the primary flow.
 
 **Gemini client is lazy.** Every module that talks to Gemini (`frames`, `expand`, `sticker`, `reframe`) builds its client via a `get_client()` accessor, **not** at import time. This is load-bearing: `genai.Client(api_key=...)` raises `ValueError` when the key is missing, and `main.py` imports all four modules at startup — so an eager client would crash the whole app on boot (taking `/health` down with a persistent 503) whenever `GEMINI_API_KEY` is absent. Keep new Gemini usage behind `get_client()`; never construct a client at module scope.
 
-**Frontend** — `NoirLanding.tsx` (marketing) → `AssetPackApp.tsx` (the app; the name is legacy — it is now the frames-only "Best frame analysis" screen). `AssetPackApp` is a **two-pane inspector**: left = `<video>` + `SelectionTimeline` + `FrameAnalysis`; right = `RankedFrames` grid. A single `selected` index plus `videoRef` bind everything — clicking a card or a timeline marker seeks the video and updates the analysis panel. It calls `getBestFrames` (in `api.ts`) after `waitForServer()` (a graceful cold-start wait that shows "Starting the Kadr server…"). `AssetPackGrid.tsx` and `ProcessingTimeline.tsx` are the dormant asset-pack UI.
+**Frontend** — `NoirLanding.tsx` (marketing) → `AssetPackApp.tsx` (the app; the name is legacy — it is now the frames-only "Best frame analysis" screen). `AssetPackApp` is a **two-pane inspector**: left = `<video>` + `SelectionTimeline` + `FrameAnalysis`; right = `RankedFrames` grid. A single `selected` index plus `videoRef` bind everything — clicking a card or a timeline marker seeks the video and updates the analysis panel. It calls `getBestFrames` (in `api.ts`) after `waitForServer()` (a graceful cold-start wait that shows "Starting the Kadr server…"). `AskKadr.tsx` is the chat panel under the analysis: answers carry the "AI interpretation" label, referenced frames render as chips that call the same `selectFrame`, and a `rerank` suggestion becomes a "Re-rank for …" button that re-runs `analyze(file, preference)` (the `prompt` field of `/best-frames`). Re-rank needs the uploaded file, so it is not offered in the sample demo. The panel is keyed on `resultId`, so every new result set starts a fresh conversation. `AssetPackGrid.tsx` and `ProcessingTimeline.tsx` are the dormant asset-pack UI.
 
 `api.ts` holds the single backend base URL (`VITE_API_URL` env override, falling back to the Render host), the `BestFrame` type, and `frameSrc()`. `features.ts` has the flags: `ASSET_GENERATION` (false — hides stickers/thumbnail/story + the ZIP export) and `FRAME_EDITOR` (Expand/Resize in the lightbox; `AssetLightbox.tsx` also gates Expand behind `EXPAND_ENABLED`).
 

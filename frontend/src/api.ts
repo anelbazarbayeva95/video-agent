@@ -107,6 +107,77 @@ export async function getBestFrames(
   return data.frames;
 }
 
+// ── Ask Kadr ────────────────────────────────────────────────────────────────
+
+export interface ChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface ChatReply {
+  answer: string;
+  frames: number[];      // ranks (1-based) the answer refers to
+  rerank: string | null; // a preference Kadr suggests re-ranking the clip with
+}
+
+// A small JPEG (base64, no data: prefix) of a frame for the chat model. Works
+// for both live results (data URL) and the sample demo (same-origin asset URL).
+// Resolves to undefined if the image can't be read, so the question still goes
+// out with the frame's text analysis.
+export function frameThumb(f: BestFrame, maxSide = 512): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+      } catch {
+        resolve(undefined);
+      }
+    };
+    img.onerror = () => resolve(undefined);
+    img.src = frameSrc(f);
+  });
+}
+
+// Ask a question about the ranked frames. The backend keeps no state, so every
+// call carries the frames (thumbnails + analysis) and the recent conversation.
+export async function askKadr(
+  question: string,
+  frames: BestFrame[],
+  thumbs: (string | undefined)[],
+  history: ChatTurn[],
+  canRerank: boolean,
+): Promise<ChatReply> {
+  const res = await fetch(`${API}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      question,
+      history,
+      can_rerank: canRerank,
+      frames: frames.map((f, i) => ({
+        timestamp: f.timestamp,
+        reason: f.reason,
+        scene: f.scene?.label,
+        metrics: f.metrics,
+        evidence: f.evidence,
+        image_b64: thumbs[i],
+      })),
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(typeof err?.detail === "string" ? err.detail : "Kadr couldn't answer that.");
+  }
+  return res.json();
+}
+
 export interface PackAsset {
   kind: "thumbnail" | "story" | "sticker";
   aspect?: string;
