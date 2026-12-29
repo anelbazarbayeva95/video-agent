@@ -354,7 +354,7 @@ export default function AssetLightbox({
 
                     {EXPAND_ENABLED && (
                       <>
-                        <span className="flex items-center gap-1 pl-1 text-[11px] uppercase tracking-[0.14em] text-white/45">
+                        <span className="flex items-center gap-1 pl-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/45">
                           <Sparkles size={12} /> Expand
                         </span>
                         {EXPAND_ASPECTS.map((a) => (
@@ -387,7 +387,7 @@ export default function AssetLightbox({
                     )}
 
                     {/* Resize — smart crop to an aspect */}
-                    <span className="flex items-center gap-1 pl-1 text-[11px] uppercase tracking-[0.14em] text-white/45">
+                    <span className="flex items-center gap-1 pl-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/45">
                       <Crop size={12} /> Resize
                     </span>
                     {RESIZE_ASPECTS.map((a) => (

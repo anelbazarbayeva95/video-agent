@@ -17,7 +17,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
 [
   {
     "timestamp": 12.0,
-    "reason": "A crisp, front-facing portrait mid\u2013port de bras \u2014 the face is clearly lit against the window and both arms frame the body symmetrically, making it the strongest standalone hero shot.",
+    "reason": "A crisp, front-facing portrait mid port de bras: the face is clearly lit against the window and both arms frame the body symmetrically, making it the strongest standalone hero shot.",
     "imageUrl": "/screenshots/v02-03.jpg",
     "score": 92,
     "scores": {
@@ -77,7 +77,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
   },
   {
     "timestamp": 27.0,
-    "reason": "An elegant profile silhouetted against the bright window \u2014 the cleanest, sharpest frame of the set, with a calm, editorial quality.",
+    "reason": "An elegant profile silhouetted against the bright window, the cleanest, sharpest frame of the set, with a calm, editorial quality.",
     "imageUrl": "/screenshots/v02-06.jpg",
     "score": 83,
     "scores": {
@@ -108,7 +108,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
   },
   {
     "timestamp": 2.0,
-    "reason": "Pointe shoes fully en pointe with the tulle skirt still swirling \u2014 a decisive detail moment that captures the motion and craft of the dance.",
+    "reason": "Pointe shoes fully en pointe with the tulle skirt still swirling, a decisive detail moment that captures the motion and craft of the dance.",
     "imageUrl": "/screenshots/v02-01.jpg",
     "score": 80,
     "scores": {
@@ -137,7 +137,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
   },
   {
     "timestamp": 19.0,
-    "reason": "A soft, expressive tilt of the head with a hint of a smile and warm backlight \u2014 emotive, though focus is gentler than the sharper picks.",
+    "reason": "A soft, expressive tilt of the head with a hint of a smile and warm backlight, emotive, though focus is gentler than the sharper picks.",
     "imageUrl": "/screenshots/v02-05.jpg",
     "score": 76,
     "scores": {

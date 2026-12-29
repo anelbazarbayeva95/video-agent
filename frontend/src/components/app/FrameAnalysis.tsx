@@ -65,7 +65,7 @@ export default function FrameAnalysis({
   return (
     <div className="rounded-2xl border border-bone/10 bg-ash p-6">
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <span className="whitespace-nowrap text-xs uppercase tracking-[0.18em] text-bone/60">Frame analysis</span>
+        <span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.16em] text-bone/60">Frame analysis</span>
         <motion.span
           key={rank}
           initial={{ scale: 0.7, opacity: 0 }}
@@ -83,7 +83,7 @@ export default function FrameAnalysis({
       <div className="grid gap-6 md:grid-cols-[1.15fr_1fr]">
         {/* Why — Gemini's subjective read */}
         <div>
-          <p className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-bone/45">
+          <p className="mb-1.5 flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-bone/45">
             <Sparkles size={12} /> Why Kadr picked this
             <span className="normal-case tracking-normal text-bone/50">· AI interpretation</span>
           </p>
@@ -99,11 +99,11 @@ export default function FrameAnalysis({
 
           <div className="mt-5 grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-bone/45">Scene</p>
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-bone/45">Scene</p>
               <p className="mt-0.5 text-bone/80">{frame.scene?.label || "n/a"}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.14em] text-bone/45">Timestamp</p>
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-bone/45">Timestamp</p>
               <p className="mt-0.5 font-mono text-bone/80">{ts(frame.timestamp)}</p>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function FrameAnalysis({
 
         {/* Measured metrics — deterministic, computed from the pixels */}
         <div className="rounded-xl border border-bone/10 bg-bone/[0.02] p-4">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-bone/45">Measured metrics</p>
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-bone/45">Measured metrics</p>
           {metrics ? (
             <>
               <p className="mt-0.5 text-[11px] text-bone/55">

@@ -250,7 +250,18 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
 
       <main className="mx-auto max-w-6xl px-6 py-10">
         {!file && !sample ? (
-          <div className="mx-auto mt-10 w-full max-w-2xl">
+          <div className="mx-auto mt-4 w-full max-w-2xl">
+            <motion.div
+              initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="mb-7 text-center"
+            >
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-bone/55">Step 1 of 3</p>
+              <h1 className="mt-3 text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl">
+                Bring a <span className="kadr-accent text-electric">clip.</span>
+              </h1>
+            </motion.div>
             <motion.button
               onClick={() => fileInput.current?.click()}
               onDrop={(e) => {
@@ -268,20 +279,20 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
               onBlur={() => setHot(false)}
               initial={{ opacity: 0, y: reduce ? 0 : 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className={`group flex min-h-[300px] w-full flex-col items-center justify-center gap-3 rounded-3xl border border-dashed px-8 py-8 text-center text-bone transition duration-300 ${hot ? "border-electric/60 bg-electric/[0.04]" : "border-bone/15 bg-bone/[0.02]"}`}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
+              className={`group flex min-h-[300px] w-full flex-col items-center justify-center gap-3 rounded-3xl border border-dashed px-8 py-8 text-center text-bone transition duration-300 ${hot ? "border-electric/60 bg-electric/[0.05] shadow-xl shadow-electric/10" : "border-bone/20 bg-white/60"}`}
             >
               <FrameStack mode="hover" active={hot} className="-mb-2 w-44" />
               <div>
-                <p className="text-lg font-medium">Drop a video to analyze</p>
+                <p className="text-xl font-semibold tracking-tight">Drop a video here</p>
                 <p className="mt-1 text-sm text-bone/65">
-                  Kadr scans your clip, ranks the best moments, and explains why.
+                  Kadr ranks the best moments and explains each pick.
                 </p>
               </div>
               <span className="mt-2 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-ink transition group-hover:bg-[#26262B]">
-                Choose Video
+                Choose a video
               </span>
-              <span className="text-xs text-bone/50">MP4, MOV or WebM · up to 31 MB</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-bone/50">MP4, MOV or WebM · up to 31 MB</span>
               <input
                 ref={fileInput}
                 type="file"
@@ -293,13 +304,13 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
 
             <div className="mt-3 flex items-center justify-between rounded-2xl border border-bone/10 bg-ash px-5 py-4">
               <div>
-                <p className="text-sm font-medium text-bone/85">Number of frames</p>
-                <p className="mt-1 text-sm text-bone/65">Kadr returns up to this many distinct, high-quality moments.</p>
+                <p className="text-sm font-semibold text-bone/85">How many frames?</p>
+                <p className="mt-1 text-sm text-bone/65">Kadr returns up to this many, and never pads with near-duplicates.</p>
               </div>
               <select
                 value={count}
                 onChange={(e) => setCount(Number(e.target.value))}
-                className="rounded-lg border border-bone/15 bg-ink px-3 py-2 text-sm text-bone"
+                className="rounded-lg border border-bone/15 bg-white px-3 py-2 text-sm text-bone"
               >
                 {[3, 5, 8, 12].map((n) => (
                   <option key={n} value={n}>up to {n}</option>
@@ -317,7 +328,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 <Sparkles size={14} /> Try a sample clip
               </button>
               <span className="text-xs text-bone/45">
-                See a pre-analyzed result instantly. No upload, no waiting.
+                A pre-analyzed example. No upload, no waiting.
               </span>
             </div>
           </div>
@@ -325,7 +336,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
           <div className="space-y-8">
             {/* Analysis header */}
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Best frame analysis</h1>
+              <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Your best <span className="kadr-accent text-electric">frames</span></h1>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-bone/60">
                 {file && <span className="max-w-[26ch] truncate font-medium text-bone/85">{file.name}</span>}
                 {sample && (
@@ -362,7 +373,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                 frames, analysis, chat. */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
               <div className="order-1 space-y-3 lg:col-start-1 lg:row-start-1">
-                <p className="text-xs uppercase tracking-[0.18em] text-bone/60">
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-bone/60">
                   {sample ? "Selected frame" : "Source video"}
                 </p>
                 {videoUrl && (
