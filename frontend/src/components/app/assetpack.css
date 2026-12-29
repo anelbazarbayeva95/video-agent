@@ -67,3 +67,35 @@
   .kadr-scan { display: none; }
   .kadr-dots span { animation: none; opacity: 0.6; }
 }
+
+/* Display accent: the one italic serif word in a heading. */
+.kadr-accent {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-size: 1.1em;
+  line-height: 0.9;
+}
+
+/* Ticker: a slow strip of what Kadr scores, like the edge of a film reel. */
+@keyframes kadr-ticker-kf {
+  to { transform: translateX(-50%); }
+}
+.kadr-ticker {
+  display: flex;
+  width: max-content;
+  animation: kadr-ticker-kf 38s linear infinite;
+}
+.kadr-ticker:hover { animation-play-state: paused; }
+
+/* Slow drifting glow behind dark bands. */
+@keyframes kadr-glow-kf {
+  0%, 100% { transform: translate(-10%, 0) scale(1); }
+  50% { transform: translate(12%, -8%) scale(1.15); }
+}
+.kadr-glow { animation: kadr-glow-kf 14s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kadr-ticker, .kadr-glow { animation: none; }
+}

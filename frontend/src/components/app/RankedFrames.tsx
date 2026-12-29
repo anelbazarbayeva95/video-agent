@@ -46,7 +46,7 @@ export default function RankedFrames({
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-3">
-        <h3 className="text-xs uppercase tracking-[0.18em] text-bone/60">Best Frames</h3>
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-bone/60">Best Frames</h3>
         {frames.length > 0 && <span className="text-[11px] text-bone/55">{frames.length} ranked</span>}
         {frames.length > 1 && (
           <span className="ml-auto hidden items-center gap-1 text-[11px] text-bone/45 lg:flex">

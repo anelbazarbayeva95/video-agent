@@ -10,16 +10,16 @@ export default {
         // Light theme. Semantic roles: ink = canvas (white) & text-on-accent;
         // bone = body text / borders (dark); ember = primary accent (near-black
         // CTAs); electric = the single signature colour, reserved for ranking.
-        ink: "#FFFFFF",       // canvas / text on dark accents
-        ash: "#F4F4F5",       // cards / panels
-        bone: "#1C1C1F",      // body text & borders (dark)
-        ember: "#111114",     // primary accent — near-black CTAs
+        ink: "#FAFAF8",       // canvas (warm paper) / text on dark accents
+        ash: "#F1F0EC",       // cards / panels
+        bone: "#1B1B1F",      // body text & borders (dark)
+        ember: "#0F0F12",     // primary accent — near-black CTAs
         electric: "#2E6BFF",  // signature — ranking
-        muted: "#71717A",     // secondary text
+        muted: "#6B6B73",     // secondary text
         // legacy aliases
-        "k-bg": "#FFFFFF",
-        "k-panel": "#F4F4F5",
-        "k-card": "#F4F4F5",
+        "k-bg": "#FAFAF8",
+        "k-panel": "#F1F0EC",
+        "k-card": "#F1F0EC",
       },
       transitionTimingFunction: {
         "k-ease": "cubic-bezier(0.22, 1, 0.36, 1)",
@@ -29,6 +29,8 @@ export default {
       },
       fontFamily: {
         sans: ["Geist", "system-ui", "sans-serif"],
+        // Display accent: one italic serif word per heading, never body text.
+        serif: ["Instrument Serif", "Georgia", "serif"],
         mono: ["Geist Mono", "ui-monospace", "SFMono-Regular", "monospace"],
       },
     },

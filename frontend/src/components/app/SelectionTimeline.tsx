@@ -36,7 +36,7 @@ export default function SelectionTimeline({
   return (
     <div className="mt-5 rounded-xl border border-bone/10 bg-bone/[0.02] px-4 py-3">
       <div className="mb-2 flex items-center justify-between text-[11px] text-bone/45">
-        <span className="uppercase tracking-[0.14em]">Selected moments</span>
+        <span className="font-mono uppercase tracking-[0.12em]">Selected moments</span>
         <span className="font-mono tabular-nums">{frames.length} selected</span>
       </div>
       <div className="relative h-6">

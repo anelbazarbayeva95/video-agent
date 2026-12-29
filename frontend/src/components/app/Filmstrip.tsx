@@ -33,7 +33,7 @@ export default function Filmstrip({
   return (
     <div className="rounded-xl border border-bone/10 bg-bone/[0.02] px-4 py-3">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[11px] text-bone/45">
-        <span className="uppercase tracking-[0.14em]">Analyzed frames</span>
+        <span className="font-mono uppercase tracking-[0.12em]">Analyzed frames</span>
         <span className="font-mono tabular-nums">
           {sampled.length} analyzed · {picks} picked
         </span>

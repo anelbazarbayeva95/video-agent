@@ -96,7 +96,7 @@ export default function AskKadr({
   return (
     <div className="rounded-2xl border border-bone/10 bg-ash p-6">
       <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-bone/60">
+        <span className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-bone/60">
           <MessageCircle size={13} /> Ask Kadr
         </span>
         <span className="text-[11px] text-bone/50">AI interpretation</span>

@@ -30,7 +30,7 @@ function Section({
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-3">
-        <h3 className="text-xs uppercase tracking-[0.18em] text-white/60">{title}</h3>
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/60">{title}</h3>
         {count && <span className="text-[11px] text-white/55">{count}</span>}
       </div>
       {children}
