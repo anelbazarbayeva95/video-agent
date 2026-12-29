@@ -31,7 +31,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
       "start": 11.0,
       "end": 20.5
     },
-    "label": "Speaker Close-up",
+    "label": "Portrait",
     "duration": 33.0,
     "analyzed": 16,
     "metrics": {
@@ -61,7 +61,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
       "start": 11.0,
       "end": 20.5
     },
-    "label": "Speaker Close-up",
+    "label": "Portrait",
     "duration": 33.0,
     "analyzed": 16,
     "metrics": {
@@ -151,7 +151,7 @@ export const SAMPLE_FRAMES: BestFrame[] =
       "start": 11.0,
       "end": 20.5
     },
-    "label": "Speaker Close-up",
+    "label": "Portrait",
     "duration": 33.0,
     "analyzed": 16,
     "metrics": {

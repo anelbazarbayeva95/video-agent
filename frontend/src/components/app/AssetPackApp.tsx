@@ -2,9 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Upload, RotateCcw, Loader, Sparkles } from "lucide-react";
 import { getBestFrames, waitForServer, isConnectionError, frameSrc } from "../../api";
-import type { BestFrame } from "../../api";
+import type { BestFrame, SampledFrame } from "../../api";
 import { SAMPLE_FRAMES, SAMPLE_TITLE } from "./sampleData";
 import SelectionTimeline from "./SelectionTimeline";
+import Filmstrip from "./Filmstrip";
 import RankedFrames from "./RankedFrames";
 import FrameAnalysis from "./FrameAnalysis";
 import AskKadr from "./AskKadr";
@@ -31,6 +32,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
   const [file, setFile] = useState<File | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [frames, setFrames] = useState<BestFrame[]>([]);
+  const [sampled, setSampled] = useState<SampledFrame[]>([]);
   const [selected, setSelected] = useState(0);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +58,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     setRunning(false);
     setWaking(false);
     setFrames(SAMPLE_FRAMES);
+    setSampled([]);
     setSelected(0);
     setElapsed(null);
     setPreference(null);
@@ -67,6 +70,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     async (f: File, pref?: string) => {
       setPreference(pref ?? null);
       setFrames([]);
+      setSampled([]);
       setSelected(0);
       setError(null);
       setElapsed(null);
@@ -87,8 +91,9 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
           6000,
         );
         try {
-          const fr = await getBestFrames(f, pref, count);
-          setFrames(fr);
+          const res = await getBestFrames(f, pref, count);
+          setFrames(res.frames);
+          setSampled(res.sampled);
           setResultId((n) => n + 1);
           setSelected(0);
           setElapsed((performance.now() - t0) / 1000);
@@ -132,6 +137,17 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     [frames],
   );
 
+  // Jump the video to an analyzed frame that wasn't picked.
+  const seek = useCallback((t: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    try {
+      v.currentTime = t;
+    } catch {
+      /* seek before metadata is loaded — ignored */
+    }
+  }, []);
+
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
@@ -145,6 +161,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
     setFile(null);
     setVideoUrl(null);
     setFrames([]);
+    setSampled([]);
     setSelected(0);
     setError(null);
     setElapsed(null);
@@ -214,7 +231,7 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
               <div>
                 <p className="text-lg font-medium">Drop a video to analyze</p>
                 <p className="mt-1 text-sm text-bone/65">
-                  Kadr understands every frame, ranks the best moments, and explains why.
+                  Kadr scans your clip, ranks the best moments, and explains why.
                 </p>
               </div>
               <span className="mt-2 rounded-full bg-ember px-5 py-2.5 text-sm font-semibold text-ink transition group-hover:bg-[#26262B]">
@@ -318,6 +335,9 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                     </p>
                   </div>
                 )}
+                {sampled.length > 0 && (
+                  <Filmstrip sampled={sampled} selected={selected} onSelect={selectFrame} onSeek={seek} />
+                )}
                 {running && (
                   <div className="rounded-2xl border border-bone/10 bg-ash px-4 py-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-bone/85">
@@ -374,7 +394,8 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
                   onSelect={selectFrame}
                   onDownload={downloadFrame}
                 />
-                {frames.length > 0 && (
+                {/* The filmstrip (left) covers the same ground when the backend sends it. */}
+                {frames.length > 0 && sampled.length === 0 && (
                   <SelectionTimeline frames={frames} selected={selected} onSelect={selectFrame} />
                 )}
               </div>

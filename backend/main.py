@@ -6,7 +6,7 @@ from fastapi.responses import Response, StreamingResponse
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
-from frames import extract_best_frames
+from frames import analyze_video
 from chat import answer_question
 from sticker import generate_sticker, STYLES
 from reframe import smart_crop, ASPECTS
@@ -46,8 +46,7 @@ async def best_frames(
 
     contents = await file.read()
     try:
-        frames = extract_best_frames(contents, ext, prompt, count=count)
-        return {"frames": frames}
+        return analyze_video(contents, ext, prompt, count=count)
     except Exception as e:
         raise HTTPException(500, str(e))
 

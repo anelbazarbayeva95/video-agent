@@ -39,7 +39,9 @@ export default function AssetCard({
         onClick={openable ? onOpen : undefined}
         aria-label={openable ? `Preview ${label}` : label}
         disabled={!openable}
-        className={`relative block w-full overflow-hidden bg-transparent ${
+        // border-0/p-0: Tailwind preflight is off, so a native button would
+        // otherwise frame the image with its own border and padding.
+        className={`relative block w-full overflow-hidden border-0 bg-transparent p-0 ${
           transparent ? "sticker-checker" : "bg-bone/[0.03]"
         } ${openable ? "cursor-zoom-in" : "cursor-default"}`}
         style={{ aspectRatio: aspect ?? "1 / 1" }}

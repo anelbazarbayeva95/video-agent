@@ -54,7 +54,7 @@ Open `http://localhost:5173`
 
 ## API
 
-`POST /best-frames` — the primary endpoint, used by the live app. Accepts a video file + optional prompt. Gemini groups the video into scenes, picks the top candidate frames per scene, and returns them ranked as base64 JPEGs with metadata: timestamp, overall score, sub-scores (sharpness, face, composition), grounded evidence bullets, and deterministic pixel-computed metrics (sharpness, exposure).
+`POST /best-frames` — the primary endpoint, used by the live app. Accepts a video file + optional prompt. Gemini groups the video into scenes, picks the top candidate frames per scene, and returns them ranked as base64 JPEGs with metadata: timestamp, overall score, sub-scores (sharpness, face, composition), grounded evidence bullets, and deterministic pixel-computed metrics (sharpness, exposure). The response also carries `sampled`: every analyzed frame as a small thumbnail with measured sharpness, used for the filmstrip.
 
 `POST /chat` — Ask Kadr. Takes a question plus the frames the app already ranked (thumbnails, reasons, measured metrics) and returns a short answer, the ranks it refers to, and an optional preference to re-rank the clip with.
 

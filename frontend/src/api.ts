@@ -83,11 +83,24 @@ export function frameSrc(f: BestFrame): string {
   return f.imageUrl ?? `data:image/jpeg;base64,${f.image_b64 ?? ""}`;
 }
 
+// One frame Kadr analyzed (picked or not), for the filmstrip.
+export interface SampledFrame {
+  timestamp: number;
+  image_b64: string;   // small JPEG thumbnail
+  sharpness: number;   // measured, 0-100 relative to the other analyzed frames
+  rank: number | null; // 1-based rank if this frame was picked
+}
+
+export interface Analysis {
+  frames: BestFrame[];
+  sampled: SampledFrame[]; // empty when the backend predates the filmstrip
+}
+
 export async function getBestFrames(
   file: File,
   prompt?: string,
   count?: number,
-): Promise<BestFrame[]> {
+): Promise<Analysis> {
   const form = new FormData();
   form.append("file", file);
   if (prompt) form.append("prompt", prompt);
@@ -104,7 +117,7 @@ export async function getBestFrames(
   }
 
   const data = await res.json();
-  return data.frames;
+  return { frames: data.frames, sampled: data.sampled ?? [] };
 }
 
 // ── Ask Kadr ────────────────────────────────────────────────────────────────

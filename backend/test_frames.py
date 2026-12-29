@@ -73,7 +73,8 @@ def main():
 
     fake = _t.SimpleNamespace(models=_t.SimpleNamespace(generate_content=_fake_generate(seen)))
     with mock.patch.object(frames, "get_client", lambda: fake):
-        result = frames.extract_best_frames(video_bytes, "mp4", count=5)
+        analysis = frames.analyze_video(video_bytes, "mp4", count=5)
+    result, sampled = analysis["frames"], analysis["sampled"]
 
     ok &= _assert(len(seen) <= 16, f"sampled <= 16 frames to Gemini (got {len(seen)})")
     ok &= _assert(all(max(s) <= 512 for s in seen),
@@ -87,6 +88,21 @@ def main():
         ok &= _assert(max(disp.size) > 512, f"display image kept at full res ({disp.size})")
         ok &= _assert("metrics" in first and "sharpness" in first["metrics"],
                       "returned frames carry deterministic metrics")
+
+    ok &= _assert(len(sampled) == len(seen), f"filmstrip lists every analyzed frame ({len(sampled)})")
+    ok &= _assert([s["timestamp"] for s in sampled] == sorted(s["timestamp"] for s in sampled),
+                  "filmstrip is in time order")
+    strip = [Image.open(io.BytesIO(base64.b64decode(s["image_b64"]))).size for s in sampled]
+    ok &= _assert(all(max(s) <= 240 for s in strip), "filmstrip thumbnails are <= 240px")
+    ok &= _assert(all(15 <= s["sharpness"] <= 100 for s in sampled),
+                  "filmstrip sharpness is measured and within the floored 0-100 range")
+    ranks = sorted(s["rank"] for s in sampled if s["rank"] is not None)
+    ok &= _assert(ranks == list(range(1, len(result) + 1)),
+                  f"every pick is marked on the filmstrip with its rank (got {ranks})")
+    for s in sampled:
+        if s["rank"] is not None:
+            ok &= _assert(abs(result[s["rank"] - 1]["timestamp"] - s["timestamp"]) < 0.05,
+                          f"filmstrip rank #{s['rank']} points at the matching pick")
 
     print("\nALL PASSED" if ok else "\nSOME FAILED")
     sys.exit(0 if ok else 1)
