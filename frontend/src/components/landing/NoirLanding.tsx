@@ -59,7 +59,7 @@ function HeroStack() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.9, ease: EASE, delay: 0.25 }}
       >
-        <FrameStack mode="pointer" className="relative w-full" />
+        <FrameStack mode="pointer" hd className="relative w-full" />
       </motion.div>
       <motion.span
         initial={{ opacity: 0, x: reduce ? 0 : 12 }}
