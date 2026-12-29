@@ -62,6 +62,14 @@ Both together: `./start.sh` (expects `backend/.venv` + `backend/.env`). Frontend
 - **The theme is light**, driven by semantic tokens, not raw colors: `ink` = white canvas (and text-on-accent), `ash` = light card, `bone` = dark body text/borders, `ember` = near-black CTA accent, `electric` (#2E6BFF) = the single signature color, reserved for ranking (logo, `#1` badge, metric bars, selected states). Prefer these tokens over hardcoded `white`/`black`.
 - **Measured-vs-AI honesty is a hard design rule.** Only deterministically-computed values (the Pillow `metrics`) may be shown as numbers under "Measured metrics." Gemini's outputs — the `reason` and the `scores` (sharpness/face/composition) — are subjective judgments; label them "AI interpretation" and never render them as precise numeric scores. The overall score is surfaced as a **rank** (`#1`/`#2`), never a raw 0–100. This applies to the sample demo too: its measured metrics are real measurements of the sample images, never invented.
 
+## Brand and motion (frontend)
+
+- **Logo:** the "Frame K" mark in `frontend/src/components/Brand.tsx` (a viewfinder bracket plus the electric chevron); `frontend/public/favicon.svg` is the same mark on a dark tile. Change both together.
+- **3D mark:** `components/brand/FrameStack.tsx` draws a stack of slide mounts that fans open while one frame lifts out. It is pre-rendered in Blender to a 6x6 sprite sheet (`public/brand/frame-stack.webp`), so there is no 3D library at runtime. Sources and the commands to re-render are in `frontend/brand/` (`frame_stack.py`, `build_sheet.py`). Modes: `pointer` (landing hero), `hover` (upload dropzone), `loop` (while analyzing).
+- **Results layout:** on desktop the left column is video, filmstrip and frame analysis; the right column is Best Frames and Ask Kadr. On a phone they stack as video, best frames, analysis, chat (CSS `order`, see `AssetPackApp.tsx`). Left/right arrow keys step through the picks.
+- **Motion rules:** framer-motion with the `k-ease` curve; every animation respects `prefers-reduced-motion`. framer-motion owns `transform` on a `motion.*` element, so never centre one with a Tailwind `translate` class (that was the cause of the old hero caption overflowing).
+- **Copy:** no em-dashes in visible text. The upload limit (31 MB, from Cloud Run's 32 MiB request cap) is stated on the upload screen and enforced in `AssetPackApp.tsx`.
+
 ## Deploy
 
 - **Frontend → Vercel** (production = `main`). Auto-deploys on push to `main`. `VITE_API_URL` in the Vercel project's env vars is the backend the live site talks to; without it the code falls back to the Render host. **That env var is the source of truth for where production's backend is** — the backend has moved several times (Railway → Render → Azure App Service), so check it before assuming a host.

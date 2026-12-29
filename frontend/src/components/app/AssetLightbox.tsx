@@ -309,7 +309,7 @@ export default function AssetLightbox({
               <p className="mt-1 max-w-prose text-[12px] leading-snug text-white/60">
                 <span className="text-white/40">Why Kadr picked this</span>
                 <span className="text-white/30"> · AI interpretation</span>
-                {" — "}
+                {": "}
                 {item.reason}
               </p>
             )}
@@ -342,7 +342,7 @@ export default function AssetLightbox({
                     <button
                       onClick={() => setActive(null)}
                       disabled={busy || active === null}
-                      title="Undo — back to the original frame"
+                      title="Undo: back to the original frame"
                       className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-40 ${
                         active === null
                           ? "border-electric bg-electric/15 text-electric"

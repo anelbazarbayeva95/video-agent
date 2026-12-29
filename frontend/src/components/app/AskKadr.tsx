@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageCircle, Send, Loader, RotateCcw } from "lucide-react";
+import { motion } from "framer-motion";
+import { MessageCircle, Send, RotateCcw } from "lucide-react";
 import { askKadr, frameThumb, waitForServer, isConnectionError } from "../../api";
 import type { BestFrame, ChatTurn } from "../../api";
 
@@ -113,13 +114,25 @@ export default function AskKadr({
         >
           {messages.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="flex justify-end">
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex justify-end"
+              >
                 <p className="m-0 max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-ember px-3.5 py-2 text-sm leading-relaxed text-ink">
                   {m.text}
                 </p>
-              </div>
+              </motion.div>
             ) : (
-              <div key={i} className="max-w-[92%]">
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="max-w-[92%]"
+              >
                 <p className="m-0 w-fit whitespace-pre-wrap break-words rounded-2xl rounded-bl-md bg-ash px-3.5 py-2 text-sm leading-relaxed text-bone/85">
                   {m.text}
                 </p>
@@ -156,12 +169,12 @@ export default function AskKadr({
                     )}
                   </div>
                 )}
-              </div>
+              </motion.div>
             ),
           )}
           {busy && (
             <p className="m-0 flex items-center gap-2 text-xs text-bone/55">
-              <Loader size={12} className="animate-spin" />
+              <span className="kadr-dots" aria-hidden="true"><span /><span /><span /></span>
               {waking ? "Starting the Kadr server…" : "Looking at your frames…"}
             </p>
           )}
@@ -175,14 +188,14 @@ export default function AskKadr({
               key={q}
               onClick={() => ask(q)}
               disabled={busy}
-              className="rounded-full border border-bone/15 bg-ink px-3.5 py-1.5 text-xs text-bone/75 transition hover:border-bone/35 hover:text-bone disabled:opacity-50"
+              className="rounded-full border border-bone/15 bg-ink px-3.5 py-1.5 text-xs text-bone/75 transition hover:-translate-y-0.5 hover:border-electric/50 hover:text-bone disabled:opacity-50"
             >
               {q}
             </button>
           ))}
           {busy && (
             <p className="m-0 flex w-full items-center gap-2 text-xs text-bone/55">
-              <Loader size={12} className="animate-spin" />
+              <span className="kadr-dots" aria-hidden="true"><span /><span /><span /></span>
               {waking ? "Starting the Kadr server…" : "Looking at your frames…"}
             </p>
           )}

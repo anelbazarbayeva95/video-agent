@@ -1,10 +1,10 @@
 // Backend base URL. Override per-deploy by setting VITE_API_URL in the
 // frontend's env — no code change needed to move the backend. Falls back to the
-// live Render backend so production works even if the env var isn't set at
-// build time.
+// live Cloud Run backend so production and preview deployments work even if the
+// env var isn't set at build time.
 const API = (
   (import.meta.env.VITE_API_URL as string | undefined) ||
-  "https://kadr-api.onrender.com"
+  "https://kadr-api-841041801135.us-east1.run.app"
 ).replace(/\/+$/, "");
 
 // Is the backend reachable? Used to fail fast with a clear message before
