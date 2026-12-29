@@ -16,6 +16,15 @@ import "./assetpack.css";
 const OFFLINE_MSG =
   "Can't reach the Kadr server — it may be offline or starting up. Give it a moment and try again.";
 
+// The backend runs on Cloud Run, which rejects request bodies over 32 MiB
+// before they reach the app. That rejection carries no CORS headers, so the
+// browser reports it as a network failure and the user would see OFFLINE_MSG.
+// Check the size up front instead (a little under the limit, to leave room for
+// the multipart wrapper) and say what is actually wrong.
+const MAX_UPLOAD_BYTES = 31 * 1024 * 1024;
+const tooLargeMsg = (f: File) =>
+  `This video is ${Math.ceil(f.size / (1024 * 1024))} MB. Kadr can take clips up to 31 MB right now. Trim it or export it at a lower resolution, then try again.`;
+
 // Client-side stage labels shown while the single analysis call runs, so the
 // wait reads as progress rather than a blank spinner.
 const STAGES = ["Extracting frames", "Evaluating quality", "Selecting best moments"];
@@ -75,6 +84,10 @@ export default function AssetPackApp({ onBack }: { onBack?: () => void }) {
       setError(null);
       setElapsed(null);
       setStage(0);
+      if (f.size > MAX_UPLOAD_BYTES) {
+        setError(tooLargeMsg(f));
+        return;
+      }
       setRunning(true);
       setWaking(true);
       const t0 = performance.now();
